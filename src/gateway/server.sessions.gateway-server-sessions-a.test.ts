@@ -463,6 +463,28 @@ describe("gateway server sessions", () => {
     expect(spawnedPatched.ok).toBe(true);
     expect(spawnedPatched.payload?.entry.spawnedBy).toBe("agent:main:main");
 
+    const acpSpawnedPatched = await rpcReq<{
+      ok: true;
+      entry: { spawnedBy?: string };
+    }>(ws, "sessions.patch", {
+      key: "agent:codex:acp:test",
+      spawnedBy: "agent:main:main",
+    });
+    expect(acpSpawnedPatched.ok).toBe(true);
+    expect(acpSpawnedPatched.payload?.entry.spawnedBy).toBe("agent:main:main");
+
+    const spawnedOnlyAfterAcp = await rpcReq<{
+      sessions: Array<{ key: string }>;
+    }>(ws, "sessions.list", {
+      includeGlobal: true,
+      includeUnknown: true,
+      spawnedBy: "agent:main:main",
+    });
+    expect(spawnedOnlyAfterAcp.ok).toBe(true);
+    expect(new Set(spawnedOnlyAfterAcp.payload?.sessions.map((s) => s.key) ?? [])).toEqual(
+      new Set(["agent:main:subagent:one", "agent:main:subagent:two", "agent:codex:acp:test"]),
+    );
+
     const spawnedPatchedInvalidKey = await rpcReq(ws, "sessions.patch", {
       key: "agent:main:main",
       spawnedBy: "agent:main:main",
